@@ -5,11 +5,20 @@ services:
     image: pf_calculator_image:v1.0
     ports:
       - "8080:5000"
-    volumes:
-      - PFC_data:/app/data
     networks:
       - PFC_network
     restart: unless-stopped
+
+  api:
+    build: ./server
+    image: pfcalculator-api:v1.0
+    environment:
+      COOKIE_SECURE: "false" # change to "true" once the site uses HTTPS
+    volumes:
+      - PFC_data:/app/data
+    restart: unless-stopped
+    networks:
+      - PFC_network
  
 volumes:
    PFC_data:

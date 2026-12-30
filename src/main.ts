@@ -2,28 +2,82 @@ import './style.css';
 import { applianceKwhPerMonth, calculate, type Appliance, type Inputs } from './calc';
 import { DEFAULTS, FUEL_PRICES } from './defaults';
 
-const STORAGE_KEY = 'power-fuel-calculator:v1';
+const OLD_STORAGE_KEY = 'power-fuel-calculator:v1';
 type NumericKey = Exclude<keyof Inputs, 'appliances'>;
 
-function load(): Inputs {
+let state: Inputs = structuredClone(DEFAULTS);
+let canSave = false;
+let timer: number | undefined;
+let queue: Promise<void> = Promise.resolve();
+
+const status = (text: string): void => {
+  $('saveStatus').textContent = text;
+};
+
+/** Data saved by the earlier, browser-only version of the app. */
+function oldBrowserData(): Inputs | null {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
-    if (saved && Array.isArray(saved.appliances)) return { ...structuredClone(DEFAULTS), ...saved };
+    const saved = JSON.parse(localStorage.getItem(OLD_STORAGE_KEY) ?? 'null');
+    return saved && Array.isArray(saved.appliances) ? { ...structuredClone(DEFAULTS), ...saved } : null;
   } catch {
-    // Storage unavailable or corrupt: fall back to defaults.
+    return null;
   }
-  return structuredClone(DEFAULTS);
 }
 
-let state = load();
+async function load(): Promise<void> {
+  try {
+    const res = await fetch('/api/state');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    canSave = true;
+    if (res.status === 200) {
+      state = (await res.json()) as Inputs;
+      status('Loaded your saved data');
+    } else {
+      const old = oldBrowserData();
+      if (old) {
+        state = old;
+        save();
+      }
+    }
+  } catch {
+    // Saving stays off so that defaults never overwrite data already on the server.
+    canSave = false;
+    status('Cannot reach the server. Changes will not be saved; reload to try again.');
+  }
+}
 
+/** Sends one save at a time, so an older change can never overwrite a newer one. */
+function flush(): void {
+  if (timer === undefined) return;
+  window.clearTimeout(timer);
+  timer = undefined;
+  const body = JSON.stringify(state);
+  queue = queue.then(async () => {
+    try {
+      const res = await fetch('/api/state', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+        keepalive: true,
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      localStorage.removeItem(OLD_STORAGE_KEY);
+      status('Saved');
+    } catch {
+      status('Not saved. Check your connection and make another change to retry.');
+    }
+  });
+}
+
+/** Waits for a short pause in typing before saving. */
 function save(): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // The calculator still works without saving.
-  }
+  if (!canSave) return;
+  status('Saving...');
+  window.clearTimeout(timer);
+  timer = window.setTimeout(flush, 500);
 }
+
+window.addEventListener('pagehide', flush);
 
 const $ = <T extends HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -128,5 +182,11 @@ $('reset').addEventListener('click', () => {
   update();
 });
 
-drawForm();
-render();
+// Keep the form locked until the saved data has arrived
+const main = document.querySelector('main')!;
+main.inert = true;
+void load().then(() => {
+  drawForm();
+  render();
+  main.inert = false;
+});
