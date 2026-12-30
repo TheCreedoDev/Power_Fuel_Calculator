@@ -1,0 +1,22 @@
+services:
+  calc:
+    container_name: pf_calculator
+    build: .
+    image: pf_calculator_image:v1.0
+    ports:
+      - "8080:5000"
+    volumes:
+      - PFC_data:/app/data
+    networks:
+      - PFC_network
+    restart: unless-stopped
+ 
+volumes:
+   PFC_data:
+     driver: local
+
+networks:
+   PFC_network:
+     driver: bridge
+
+

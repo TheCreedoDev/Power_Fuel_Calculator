@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Power and Fuel Cost Calculator</title>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <span class="logo" aria-hidden="true">⚡</span>
+      <div>
+        <h1>Power and Fuel Cost Calculator</h1>
+        <p>See what grid electricity and your generator cost you. Default prices are estimates, so enter your own.</p>
+      </div>
+    </header>
+
+    <div class="layout">
+    <aside class="results" aria-live="polite">
+      <p class="total">Monthly total <strong id="totalCost"></strong></p>
+      <p class="yearly">Yearly total <span id="annualCost"></span></p>
+      <progress id="gridShare" max="1" value="0" aria-label="Grid share of monthly cost"></progress>
+      <div class="split">
+        <div class="stat grid-stat"><span>Grid per month</span><strong id="gridCost"></strong></div>
+        <div class="stat gen-stat"><span>Generator per month</span><strong id="generatorCost"></strong></div>
+      </div>
+      <dl>
+        <dt>Appliance energy per month</dt><dd id="totalKwh"></dd>
+        <dt>Grid unit cost (with VAT)</dt><dd id="gridRate"></dd>
+        <dt>Generator unit cost</dt><dd id="generatorRate"></dd>
+      </dl>
+      <p id="warning" class="warning" hidden>The load is higher than this generator can carry. Reduce the load or check the generator size.</p>
+    </aside>
+
+    <div class="inputs">
+    <section>
+      <h2><span aria-hidden="true">🔌</span> Appliances</h2>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Appliance</th><th>Watts</th><th>Qty</th><th>Hours/day</th><th>kWh/month</th><th></th></tr></thead>
+          <tbody id="appliances"></tbody>
+        </table>
+      </div>
+      <button type="button" id="add">Add appliance</button>
+    </section>
+
+    <section>
+      <h2><span aria-hidden="true">💡</span> Grid electricity</h2>
+      <div class="grid">
+        <label>Tariff (₦ per kWh)<input type="number" min="0" step="any" data-key="tariffPerKwh"></label>
+        <label>VAT (%)<input type="number" min="0" step="any" max="100" data-key="vatPercent"></label>
+        <label>Share of your energy from the grid (%)<input type="number" min="0" step="any" max="100" data-key="gridSharePercent"></label>
+        <label>Days per month<input type="number" min="0" step="any" max="31" data-key="daysPerMonth"></label>
+      </div>
+    </section>
+
+    <section>
+      <h2><span aria-hidden="true">⛽</span> Generator</h2>
+      <div class="grid">
+        <label>Use default price for<select id="fuelType"><option value="">Choose fuel</option><option value="petrol">Petrol</option><option value="diesel">Diesel</option></select></label>
+        <label>Fuel price (₦ per litre)<input type="number" min="0" step="any" data-key="fuelPricePerLitre"></label>
+        <label>Fuel use (litres per hour)<input type="number" min="0" step="any" data-key="litresPerHour"></label>
+        <label>Running hours per day<input type="number" min="0" step="any" max="24" data-key="generatorHoursPerDay"></label>
+        <label>Average load (kW)<input type="number" min="0" step="any" data-key="generatorLoadKw"></label>
+        <label>Generator size (kVA)<input type="number" min="0" step="any" data-key="generatorKva"></label>
+        <label>Maintenance (₦ per month)<input type="number" min="0" step="any" data-key="maintenancePerMonth"></label>
+      </div>
+    </section>
+
+    <button type="button" id="reset">Reset to defaults</button>
+    </div>
+    </div>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
